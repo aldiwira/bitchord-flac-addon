@@ -1,7 +1,7 @@
 # Deploying
 
 BitChord has to be able to reach this server from a phone. Pick whichever of the
-four below matches where you want it to live.
+five below matches where you want it to live.
 
 **BitChord requires HTTPS** for any host that is not `localhost`. A phone on
 cellular data is not on your LAN, so an add-on bound to `0.0.0.0:8787` on your
@@ -9,7 +9,61 @@ laptop is reachable at `http://192.168.1.x:8787` and nowhere else.
 
 ---
 
-## 1. Fly.io — cheapest way to get a public HTTPS URL
+## 1. Vercel — free HTTPS, no server to keep up
+
+`api/index.js` is the Vercel entry point: the same routes as `server.js` as one
+Node function. Vercel sends every request that matches no file under `/api` to
+it, so `/manifest.json`, `/search`, `/stream/{id}` and `/health` live at the root
+of the deployment. `vercel.json` keeps Vercel from guessing a framework and
+raises the function's ceiling to 60 s.
+
+```bash
+npm i -g vercel
+vercel login
+vercel --prod
+```
+
+Then add the environment variables (Project → Settings → Environment Variables),
+at minimum:
+
+| Name | Value |
+| --- | --- |
+| `SOURCES` | `tidal,archive` (or your list) |
+| `BITCHORD_AUTH` | `enforce` for the app's "Outdated addon" note to be honest |
+| `BITCHORD_HOSTS` | the exact hostname you paste, e.g. `bitchord-flac-addon.vercel.app` |
+
+Redeploy after setting them (`vercel --prod` again) — a function reads its
+environment at boot, not at build. BitChord needs `https://…/manifest.json`:
+
+```bash
+curl -s https://bitchord-flac-addon.vercel.app/health | jq
+```
+
+Known limits, all of them Vercel's, not this code's:
+
+- **`PROXY=1` does not fit.** A FLAC album track is tens of megabytes; Vercel
+  caps request and response bodies at 4.5 MB, so proxied audio is cut off. Keep
+  `PROXY` unset and let BitChord pull from the source directly. The default
+  configuration is exactly that.
+- **60 s per request** is the Hobby ceiling; the search failover walk is already
+  bounded at 15 s per source, so a slow catalogue shows up as a `502` from
+  `/search` rather than a timeout.
+- **Cold starts.** `BITCHORD_AUTH=log` lets you watch for `invalid_proof` before
+  turning enforcement on: every wrong `BITCHORD_HOSTS` value refuses every
+  request, while `/health` still looks healthy.
+- **No persistent storage, deliberately.** Nothing here writes a file except
+  `src/scripts/`, which never runs on a request.
+
+Run the function locally the way Vercel does, with `npm start` (`server.js`,
+port 8787) or the smoke test, which wraps `api/index.js` in a server itself:
+
+```bash
+npm run check:vercel
+```
+
+---
+
+## 2. Fly.io — cheapest way to get a public HTTPS URL
 
 ```bash
 npm i -g flyctl
@@ -34,7 +88,7 @@ just three small JSON routes and one 42-byte range request per track.
 
 ---
 
-## 2. A VPS with Caddy
+## 3. A VPS with Caddy
 
 The only real prerequisite is a domain pointed at the box.
 
@@ -64,7 +118,7 @@ Caddy provisions the certificate itself. Done.
 
 ---
 
-## 3. Docker
+## 4. Docker
 
 A `Dockerfile` is committed. If you want to build it yourself:
 
@@ -88,7 +142,7 @@ Then put TLS in front of it, as above.
 
 ---
 
-## 4. Your own network — quickest, and free
+## 5. Your own network — quickest, and free
 
 Good enough to answer the question this project exists to answer: *can this
 device play FLAC at all?*

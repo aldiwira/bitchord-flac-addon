@@ -450,7 +450,7 @@ probe is deliberately not cached.
 
 ## Deploying
 
-See **[DEPLOY.md](DEPLOY.md)** for Fly.io, a plain VPS, Docker, and running it on
+See **[DEPLOY.md](DEPLOY.md)** for Vercel, Fly.io, a plain VPS, Docker, and running it on
 a home network for your own phone.
 
 BitChord needs HTTPS for a host it can reach from a phone off your Wi-Fi — put it
@@ -462,6 +462,7 @@ behind any TLS-terminating proxy (Caddy, nginx, Cloudflare) if you do not have o
 
 ```
 server.js                    the three addon routes, plus /health and the proxy
+api/index.js                 the same routes as a Vercel function (no listener)
 src/lib/flac.js              STREAMINFO parsing — how a quality claim is made honest
 src/lib/http.js              timeouts, retries, caching, partial-failure handling
 src/lib/trackid.js           ids that survive being put in a URL path segment

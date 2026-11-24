@@ -127,6 +127,7 @@ export async function handleMedia(req, res, url) {
     res.end();
   } catch (error) {
     log('info', 'media transfer ended early', { id, error: error.message });
+    reader.cancel().catch(() => {});
     res.destroy();
   }
 }
